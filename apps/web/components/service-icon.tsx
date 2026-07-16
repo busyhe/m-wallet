@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Icon } from '@iconify/react'
+import { Icon, loadIcon, type IconifyIcon } from '@iconify/react'
 
 interface ServiceIconProps {
   icon?: string | null
@@ -17,23 +17,27 @@ interface ServiceIconProps {
  * Falls back to the first character of the service name when icon is unavailable or fails to load.
  */
 export function ServiceIcon({ icon, name, color, size = 20, className }: ServiceIconProps) {
-  const [hasError, setHasError] = useState(false)
-  const [isLoaded, setIsLoaded] = useState(false)
+  const [failedIcon, setFailedIcon] = useState<string | null>(null)
+  const [loadedIcon, setLoadedIcon] = useState<{ source: string; data: IconifyIcon } | null>(null)
 
   // Use the first letter of the name as a fallback. Default to '?' if name is missing.
   const fallbackLetter = (name?.trim()?.[0] || '?').toUpperCase()
 
-  // Timeout-based fallback for Iconify slugs (since they don't have a reliable onError)
   useEffect(() => {
-    if (icon && !icon.startsWith('http') && !isLoaded) {
-      const timer = setTimeout(() => {
-        if (!isLoaded) {
-          setHasError(true)
-        }
-      }, 1500) // 1.5s timeout for icon loading
-      return () => clearTimeout(timer)
+    let active = true
+    if (!icon || icon.startsWith('http')) return
+    loadIcon(icon)
+      .then((data) => {
+        if (!active) return
+        setLoadedIcon({ source: icon, data })
+      })
+      .catch(() => {
+        if (active) setFailedIcon(icon)
+      })
+    return () => {
+      active = false
     }
-  }, [icon, isLoaded])
+  }, [icon])
 
   const renderFallback = () => (
     <span
@@ -51,35 +55,29 @@ export function ServiceIcon({ icon, name, color, size = 20, className }: Service
   )
 
   // If there's an error or no icon, show the fallback letter
-  if (hasError || !icon || typeof icon !== 'string') {
+  if (failedIcon === icon || !icon || typeof icon !== 'string') {
     return renderFallback()
   }
 
   // Legacy URL format: render as img tag for backward compatibility
   if (icon.startsWith('http')) {
     return (
+      // Arbitrary legacy URLs come from the user's private Notion database and cannot be allow-listed for next/image.
+      // eslint-disable-next-line @next/next/no-img-element
       <img
         src={icon}
         alt={name}
         width={size}
         height={size}
         className={`object-contain ${className || ''}`}
-        crossOrigin="anonymous"
-        onLoad={() => setIsLoaded(true)}
-        onError={() => setHasError(true)}
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailedIcon(icon)}
       />
     )
   }
 
-  // Iconify slug format
-  return (
-    <Icon
-      icon={icon}
-      width={size}
-      height={size}
-      style={{ color }}
-      className={className}
-      onLoad={() => setIsLoaded(true)}
-    />
-  )
+  if (loadedIcon?.source !== icon) return renderFallback()
+
+  return <Icon icon={loadedIcon.data} width={size} height={size} style={{ color }} className={className} />
 }

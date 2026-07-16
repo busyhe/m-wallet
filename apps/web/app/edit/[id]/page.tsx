@@ -8,11 +8,15 @@ interface EditSubscriptionPageProps {
 
 export default async function EditSubscriptionPage({ params }: EditSubscriptionPageProps) {
   const { id } = await params
-  const subscription = await getSubscription(id)
+  const result = await getSubscription(id)
 
-  if (!subscription) {
+  if (!result.ok) {
+    throw new Error(result.error.message)
+  }
+
+  if (!result.data) {
     notFound()
   }
 
-  return <SubscriptionForm editData={subscription} />
+  return <SubscriptionForm editData={result.data} />
 }

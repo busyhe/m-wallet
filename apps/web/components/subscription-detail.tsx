@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Edit3, Trash2, Calendar, Clock, Tag } from 'lucide-react'
 import type { Subscription } from '@/lib/types'
@@ -8,7 +8,8 @@ import { formatPrice, formatNextBilling, getMonthlyEquivalent } from '@/lib/subs
 import { deleteSubscription } from '@/lib/actions/subscriptions'
 import { format } from 'date-fns'
 import { ServiceIcon } from './service-icon'
-import { useTranslation } from '@/lib/i18n'
+import { useTranslation } from '@/lib/i18n-provider'
+import { translateCategory } from '@/lib/i18n'
 
 interface SubscriptionDetailProps {
   subscription: Subscription
@@ -22,6 +23,21 @@ export function SubscriptionDetail({ subscription: sub, open, onClose, onEdit, o
   const { t, lang } = useTranslation()
   const [deleting, setDeleting] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [onClose, open])
 
   const handleDelete = async () => {
     if (!confirmDelete) {
@@ -29,9 +45,14 @@ export function SubscriptionDetail({ subscription: sub, open, onClose, onEdit, o
       return
     }
     setDeleting(true)
-    await deleteSubscription(sub.id)
+    setDeleteError(null)
+    const result = await deleteSubscription(sub.id)
     setDeleting(false)
-    onDeleted()
+    if (!result.ok) {
+      setDeleteError(result.error.message)
+      return
+    }
+    await onDeleted()
     onClose()
   }
 
@@ -45,11 +66,15 @@ export function SubscriptionDetail({ subscription: sub, open, onClose, onEdit, o
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
+            aria-hidden="true"
             className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
           />
 
           {/* Sheet */}
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="subscription-detail-title"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
@@ -72,11 +97,18 @@ export function SubscriptionDetail({ subscription: sub, open, onClose, onEdit, o
                     <ServiceIcon icon={sub.icon} name={sub.name} color={sub.color} size={24} />
                   </div>
                   <div>
-                    <h2 className="text-lg font-semibold text-foreground">{sub.name}</h2>
-                    <p className="text-sm text-muted-foreground">{sub.category}</p>
+                    <h2 id="subscription-detail-title" className="text-lg font-semibold text-foreground">
+                      {sub.name}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">{translateCategory(sub.category, t)}</p>
                   </div>
                 </div>
-                <button onClick={onClose} className="p-2 rounded-lg hover:bg-secondary transition-colors">
+                <button
+                  autoFocus
+                  aria-label={t('form.cancel')}
+                  onClick={onClose}
+                  className="p-2 rounded-lg hover:bg-secondary transition-colors"
+                >
                   <X className="w-4 h-4 text-muted-foreground" />
                 </button>
               </div>
@@ -115,9 +147,13 @@ export function SubscriptionDetail({ subscription: sub, open, onClose, onEdit, o
                 <DetailRow
                   icon={<Clock className="w-4 h-4" />}
                   label={t('form.nextBilling')}
-                  value={formatNextBilling(sub)}
+                  value={formatNextBilling(sub, t)}
                 />
-                <DetailRow icon={<Tag className="w-4 h-4" />} label={t('form.category')} value={sub.category || '-'} />
+                <DetailRow
+                  icon={<Tag className="w-4 h-4" />}
+                  label={t('form.category')}
+                  value={sub.category ? translateCategory(sub.category, t) : '-'}
+                />
                 {sub.description && (
                   <div className="pt-2">
                     <p className="text-xs text-muted-foreground mb-1">{t('form.memo')}</p>
@@ -127,6 +163,11 @@ export function SubscriptionDetail({ subscription: sub, open, onClose, onEdit, o
               </div>
 
               {/* Actions */}
+              {deleteError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {deleteError}
+                </p>
+              )}
               <div className="flex gap-3 pt-2">
                 <motion.button
                   whileTap={{ scale: 0.97 }}

@@ -2,6 +2,8 @@
 
 import { motion, AnimatePresence } from 'framer-motion'
 import { useState, useMemo, useCallback } from 'react'
+import type { Currency } from '@/lib/types'
+import { formatPrice } from '@/lib/subscription-utils'
 
 interface BarChartData {
   label: string
@@ -14,6 +16,7 @@ interface BarChartProps {
   height?: number
   color?: string
   defaultActiveIndex?: number
+  currency?: Currency
 }
 
 // Format Y-axis value for display
@@ -24,7 +27,13 @@ function formatYValue(value: number): string {
   return value.toFixed(0)
 }
 
-export function BarChart({ data, height = 140, color = 'var(--primary)', defaultActiveIndex }: BarChartProps) {
+export function BarChart({
+  data,
+  height = 140,
+  color = 'var(--primary)',
+  defaultActiveIndex,
+  currency = 'CNY'
+}: BarChartProps) {
   const safeDefault =
     defaultActiveIndex !== undefined && defaultActiveIndex >= 0 && defaultActiveIndex < data.length
       ? defaultActiveIndex
@@ -51,7 +60,14 @@ export function BarChart({ data, height = 140, color = 'var(--primary)', default
   }, [])
 
   return (
-    <div className="w-full">
+    <div className="w-full" role="img" aria-label="Spending chart">
+      <ul className="sr-only">
+        {data.map((item) => (
+          <li key={`accessible-${item.label}`}>
+            {item.fullLabel || item.label}: {formatPrice(item.value, currency)}
+          </li>
+        ))}
+      </ul>
       <div className="flex" style={{ height: `${height}px` }}>
         {/* Y-axis labels */}
         <div className="flex flex-col justify-between items-end pr-2 py-0 shrink-0">
@@ -121,10 +137,7 @@ export function BarChart({ data, height = 140, color = 'var(--primary)', default
                       }}
                     >
                       <span className="text-[10px] font-medium text-foreground">{item.fullLabel || item.label}</span>
-                      <span className="text-xs font-bold text-primary">
-                        {process.env.NEXT_PUBLIC_LANGUAGE === 'en' ? '$' : '¥'}
-                        {item.value.toFixed(2)}
-                      </span>
+                      <span className="text-xs font-bold text-primary">{formatPrice(item.value, currency)}</span>
                     </div>
 
                     {/* Bar */}

@@ -8,10 +8,13 @@
     "clean": "node ./scripts/clean.mjs",
     "commit": "czg",
     "dev": "turbo dev",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,css,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,css,yml,yaml}\"",
     "lint": "turbo lint",
-    "prepare": "git config --local core.editor cat",
-    "release": "LEFTHOOK=0 bumpp package.json apps/*/package.json --all"
+    "prepare": "lefthook install",
+    "release": "LEFTHOOK=0 bumpp package.json apps/*/package.json --all",
+    "test": "turbo test",
+    "typecheck": "turbo typecheck"
   },
   "devDependencies": {
     "@workspace/eslint-config": "workspace:*",

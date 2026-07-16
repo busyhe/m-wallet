@@ -35,6 +35,7 @@ export const translations = {
     'home.yearlyRemaining': 'Yearly Remaining',
     'home.subscriptionList': 'Subscriptions',
     'home.items': 'items',
+    'home.reorder': 'Reorder subscription',
 
     // Form / Detail
     'form.add': 'Add Subscription',
@@ -79,6 +80,9 @@ export const translations = {
     'auth.enterPassword': 'Enter password to continue',
     'auth.incorrect': 'Password incorrect',
     'auth.unlock': 'Unlock',
+    'auth.unlocking': 'Unlocking...',
+    'auth.showPassword': 'Show password',
+    'auth.hidePassword': 'Hide password',
 
     // Common
     'common.today': 'Today',
@@ -87,6 +91,8 @@ export const translations = {
     'common.expired': 'Expired',
     'common.oneTime': 'One-time',
     'common.expiresAt': 'Expires',
+    'common.retry': 'Retry',
+    'common.unexpectedError': 'Something went wrong. Please try again.',
 
     // Cycle Short
     'cycle.short.monthly': 'M',
@@ -111,6 +117,7 @@ export const translations = {
     'settings.sortPriceDesc': 'Price: High to Low',
     'settings.sortPriceAsc': 'Price: Low to High',
     'settings.sortNameAsc': 'Name',
+    'settings.sortNameDesc': 'Name (Z-A)',
     'settings.security': 'Security',
     'settings.passwordProtection': 'Password Protection',
     'settings.enabled': 'Enabled',
@@ -120,6 +127,11 @@ export const translations = {
 
     // Categories
     'category.all': 'All',
+    'category.media': 'Media',
+    'category.cloud': 'Cloud Storage',
+    'category.productivity': 'Productivity',
+    'category.design': 'Design',
+    'category.photography': 'Photography',
     'category.dev': 'Development',
     'category.ai': 'AI',
     'category.social': 'Social',
@@ -189,6 +201,7 @@ export const translations = {
     'home.yearlyRemaining': '年度剩余',
     'home.subscriptionList': '订阅列表',
     'home.items': '项',
+    'home.reorder': '调整订阅顺序',
 
     // Form / Detail
     'form.add': '添加订阅',
@@ -233,6 +246,9 @@ export const translations = {
     'auth.enterPassword': '请输入密码以继续',
     'auth.incorrect': '密码错误',
     'auth.unlock': '解锁',
+    'auth.unlocking': '解锁中...',
+    'auth.showPassword': '显示密码',
+    'auth.hidePassword': '隐藏密码',
 
     // Common
     'common.today': '今天',
@@ -241,6 +257,8 @@ export const translations = {
     'common.expired': '已到期',
     'common.oneTime': '一次性',
     'common.expiresAt': '到期',
+    'common.retry': '重试',
+    'common.unexpectedError': '发生错误，请重试。',
 
     // Cycle Short
     'cycle.short.monthly': '月',
@@ -265,6 +283,7 @@ export const translations = {
     'settings.sortPriceDesc': '按金额从高到低',
     'settings.sortPriceAsc': '按金额从低到高',
     'settings.sortNameAsc': '按名称排序',
+    'settings.sortNameDesc': '按名称倒序',
     'settings.security': '安全',
     'settings.passwordProtection': '密码保护',
     'settings.enabled': '已启用',
@@ -274,6 +293,11 @@ export const translations = {
 
     // Categories
     'category.all': '全部',
+    'category.media': '影音',
+    'category.cloud': '云存储',
+    'category.productivity': '效率',
+    'category.design': '设计',
+    'category.photography': '摄影',
     'category.dev': '开发',
     'category.ai': 'AI',
     'category.social': '社交',
@@ -309,25 +333,38 @@ export const translations = {
   }
 }
 
-type Lang = keyof typeof translations
-type TranslationKey = keyof typeof translations.en
+export type Lang = keyof typeof translations
+export type TranslationKey = keyof typeof translations.en
 
-export function useTranslation() {
-  const lang = (process.env.NEXT_PUBLIC_LANGUAGE || 'zh') as Lang
-
-  const t = (key: TranslationKey | string): string => {
-    // If it's a known key, return translation. Otherwise return the key itself
-    const dict = translations[lang] || translations.zh
-    return (dict as Record<string, string>)[key] || key
-  }
-
-  const getLang = () => lang
-
-  return { t, lang: getLang() }
+export function getDefaultLanguage(): Lang {
+  return process.env.NEXT_PUBLIC_LANGUAGE === 'en' ? 'en' : 'zh'
 }
 
 export function t(key: TranslationKey | string): string {
-  const lang = (process.env.NEXT_PUBLIC_LANGUAGE || 'zh') as Lang
+  const lang = getDefaultLanguage()
   const dict = translations[lang] || translations.zh
   return (dict as Record<string, string>)[key] || key
+}
+
+const CATEGORY_KEYS: Record<string, TranslationKey> = {
+  影音: 'category.media',
+  云存储: 'category.cloud',
+  效率: 'category.productivity',
+  设计: 'category.design',
+  摄影: 'category.photography',
+  开发: 'category.dev',
+  AI: 'category.ai',
+  社交: 'category.social',
+  安全: 'category.security',
+  游戏: 'category.gaming',
+  阅读: 'category.reading',
+  学习: 'category.learning',
+  生活: 'category.life',
+  健康: 'category.health',
+  域名: 'category.domain',
+  Other: 'category.other'
+}
+
+export function translateCategory(category: string, translate: (key: TranslationKey | string) => string = t): string {
+  return translate(CATEGORY_KEYS[category] || category)
 }

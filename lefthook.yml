@@ -2,13 +2,17 @@ pre-commit:
   parallel: true
   commands:
     lint:
-      run: pnpm prettier --cache --ignore-unknown --write {staged_files}
-      glob: "*.{ts,tsx,md}"
+      run: pnpm exec prettier --cache --ignore-unknown --write {staged_files}
+      glob: '*.{ts,tsx,js,mjs,json,md,css,yml,yaml}'
       stage_fixed: true
+pre-push:
+  commands:
+    quality:
+      run: pnpm lint && pnpm typecheck && pnpm test
 prepare-commit-msg:
   commands:
     commitizen:
       interactive: true
       run: pnpm exec czg --hook
       env:
-        LEFTHOOK: "0"
+        LEFTHOOK: '0'

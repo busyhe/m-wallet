@@ -3,19 +3,19 @@
 import { motion } from 'framer-motion'
 import { useRouter, usePathname } from 'next/navigation'
 import { Home, BarChart3, Settings } from 'lucide-react'
-import { t } from '@/lib/i18n'
+import { useTranslation } from '@/lib/i18n-provider'
 
-const navItems = [
-  { icon: Home, label: t('nav.home'), href: '/' },
-  { icon: BarChart3, label: t('nav.stats'), href: '/stats' },
-  { icon: Settings, label: t('nav.settings'), href: '/settings' }
-]
-
-const HIDDEN_PATHS = ['/new', '/edit']
+const HIDDEN_PATHS = ['/new', '/edit', '/unlock']
 
 export function NavBar() {
   const router = useRouter()
   const pathname = usePathname()
+  const { t } = useTranslation()
+  const navItems = [
+    { icon: Home, label: t('nav.home'), href: '/' },
+    { icon: BarChart3, label: t('nav.stats'), href: '/stats' },
+    { icon: Settings, label: t('nav.settings'), href: '/settings' }
+  ]
 
   if (HIDDEN_PATHS.some((p) => pathname.startsWith(p))) return null
 
@@ -32,6 +32,7 @@ export function NavBar() {
                 key={item.href}
                 whileTap={{ scale: 0.92 }}
                 onClick={() => router.push(item.href)}
+                aria-current={isActive ? 'page' : undefined}
                 className="relative flex flex-col items-center gap-0.5 py-1.5 px-3"
               >
                 <Icon className={`w-5 h-5 transition-colors ${isActive ? 'text-primary' : 'text-muted-foreground'}`} />

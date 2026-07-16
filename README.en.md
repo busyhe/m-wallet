@@ -39,14 +39,37 @@ As this project uses a Monorepo structure managed by Turborepo, please follow th
    NOTION_TOKEN=your_notion_internal_integration_token
    NOTION_DATABASE_ID=your_notion_database_id
    LOCK_PASSWORD=your_secure_password
+   SESSION_SECRET=generate_a_random_secret_with_at_least_32_characters
    NEXT_PUBLIC_GA_ID=G-XXXXXXXXXX
+   NEXT_PUBLIC_ANALYTICS_ENABLED=false
+   NEXT_PUBLIC_APP_URL=http://localhost:3000
    NEXT_PUBLIC_LANGUAGE=en
    ```
 
    - `NOTION_TOKEN`: Your Notion integration token.
    - `NOTION_DATABASE_ID`: The ID of your Notion database.
    - `LOCK_PASSWORD`: Access password for the application.
-   - `NEXT_PUBLIC_LANGUAGE`: Default language (`zh` or `en`).
+   - `SESSION_SECRET`: Random session-signing secret of at least 32 characters. Required in production.
+   - `NEXT_PUBLIC_ANALYTICS_ENABLED`: Google Analytics loads only when explicitly set to `true`.
+   - `NEXT_PUBLIC_APP_URL`: The deployed application URL used in metadata.
+   - `NEXT_PUBLIC_LANGUAGE`: Default language (`zh` or `en`); users can switch it in Settings.
+
+   > Protected pages fail closed in production when `LOCK_PASSWORD` or a valid `SESSION_SECRET` is missing. `AUTH_DISABLED=true` is development-only.
+
+4. **Prepare the Notion database**:
+
+   | Property                      | Notion type                                                        | Required          |
+   | ----------------------------- | ------------------------------------------------------------------ | ----------------- |
+   | Name                          | Title                                                              | Yes               |
+   | Icon                          | URL                                                                | No                |
+   | Price                         | Number                                                             | Yes               |
+   | Currency                      | Select: `CNY` / `USD`                                              | Yes               |
+   | Cycle                         | Select: `monthly` / `quarterly` / `yearly` / `one-time` / `custom` | Yes               |
+   | CustomCycleDays               | Number                                                             | For custom cycles |
+   | StartDate / EndDate           | Date                                                               | Start date only   |
+   | Description / BundledServices | Rich text                                                          | No                |
+   | Category / Color              | Select                                                             | No                |
+   | Position                      | Number                                                             | Yes               |
 
 ## Deploy on Vercel
 
@@ -64,6 +87,8 @@ The easiest way to deploy a Next.js app is to use the [Vercel Platform](https://
    - Set `NOTION_TOKEN` to your Notion integration token
    - Set `NOTION_DATABASE_ID` to your Notion database ID
    - Set `LOCK_PASSWORD` to your access password
+   - Set `SESSION_SECRET` to a random value of at least 32 characters
+   - Set `NEXT_PUBLIC_APP_URL` to the deployed HTTPS URL
    - Set `NEXT_PUBLIC_GA_ID` to your Google Analytics ID (optional)
 
 4. Deploy and enjoy your wallet app!
@@ -84,6 +109,19 @@ pnpm dev
 pnpm build
 ```
 
+### Quality checks
+
+```bash
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+```
+
+Monthly and yearly “actual” spending stop at the current date. Different currencies are never added directly; the home page displays them separately and the stats page provides a currency selector.
+
+See the [architecture document](./docs/architecture.md) for data boundaries and security details.
+
 ## License
 
-MIT License
+[MIT License](./LICENSE)

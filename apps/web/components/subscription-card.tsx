@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import type { Subscription } from '@/lib/types'
 import { formatPrice, formatNextBilling, getCycleLabel, isExpired } from '@/lib/subscription-utils'
 import { ServiceIcon } from './service-icon'
+import { useTranslation } from '@/lib/i18n-provider'
 
 interface SubscriptionCardProps {
   subscription: Subscription
@@ -12,12 +13,14 @@ interface SubscriptionCardProps {
 }
 
 export function SubscriptionCard({ subscription, onClick, index = 0 }: SubscriptionCardProps) {
+  const { t } = useTranslation()
   const { name, icon, price, currency, cycle, color } = subscription
-  const nextBilling = formatNextBilling(subscription)
+  const nextBilling = formatNextBilling(subscription, t)
   const expired = isExpired(subscription)
 
   return (
-    <motion.div
+    <motion.button
+      type="button"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
@@ -29,7 +32,7 @@ export function SubscriptionCard({ subscription, onClick, index = 0 }: Subscript
       whileHover={{ y: -2, transition: { duration: 0.2 } }}
       whileTap={{ scale: 0.97 }}
       onClick={onClick}
-      className={`group flex items-center gap-3.5 p-3.5 rounded-xl bg-card border border-border/50 hover:border-border hover:shadow-md transition-[border-color,box-shadow,background-color] duration-200 cursor-pointer ${expired ? 'bg-muted/60' : ''}`}
+      className={`group flex w-full items-center gap-3.5 p-3.5 text-left rounded-xl bg-card border border-border/50 hover:border-border hover:shadow-md transition-[border-color,box-shadow,background-color] duration-200 cursor-pointer ${expired ? 'bg-muted/60' : ''}`}
     >
       {/* Service icon */}
       <div
@@ -73,11 +76,11 @@ export function SubscriptionCard({ subscription, onClick, index = 0 }: Subscript
           {formatPrice(price, currency)}
           <span className={`text-[10px] ${expired ? 'text-muted-foreground/50' : 'text-muted-foreground'}`}>
             {' '}
-            /{getCycleLabel(cycle)}
+            /{getCycleLabel(cycle, t)}
           </span>
         </p>
         <p className={`text-[10px] ${expired ? 'text-muted-foreground/50' : 'text-muted-foreground'}`}>{nextBilling}</p>
       </div>
-    </motion.div>
+    </motion.button>
   )
 }

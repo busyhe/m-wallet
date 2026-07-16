@@ -3,27 +3,18 @@
   "ui": "tui",
   "tasks": {
     "build": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        ".env*"
-      ],
-      "outputs": [
-        ".next/**",
-        "!.next/cache/**"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": [".next/**", "!.next/cache/**"]
     },
     "lint": {
-      "dependsOn": [
-        "^lint"
-      ]
+      "dependsOn": ["^lint"]
     },
-    "check-types": {
-      "dependsOn": [
-        "^check-types"
-      ]
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
+    },
+    "test": {
+      "dependsOn": ["typecheck"]
     },
     "dev": {
       "cache": false,
@@ -32,9 +23,14 @@
   },
   "globalEnv": [
     "NEXT_PUBLIC_GA_ID",
+    "NEXT_PUBLIC_ANALYTICS_ENABLED",
+    "NEXT_PUBLIC_APP_URL",
     "NOTION_TOKEN",
     "NOTION_DATABASE_ID",
     "LOCK_PASSWORD",
+    "SESSION_SECRET",
+    "AUTH_DISABLED",
+    "NEXT_PUBLIC_LANGUAGE",
     "NODE_ENV"
   ]
 }

@@ -2,10 +2,9 @@ import { Metadata, Viewport } from 'next'
 import '@workspace/ui/globals.css'
 import { Providers } from '@/components/providers'
 import { Analytics } from '@/components/analytics'
-import { fontSans, fontMono } from '@/lib/fonts'
 import { siteConfig } from '@/config/site'
 import { AppShell } from '@/components/app-shell'
-import { t } from '@/lib/i18n'
+import { getDefaultLanguage, t } from '@/lib/i18n'
 
 export const metadata: Metadata = {
   title: {
@@ -41,9 +40,9 @@ export const metadata: Metadata = {
     creator: '@busyhe_'
   },
   icons: {
-    icon: 'https://assets.busyhe.com/touxiang60_60.png',
-    shortcut: 'https://assets.busyhe.com/favicon.ico',
-    apple: 'https://assets.busyhe.com/touxiang60_60.png'
+    icon: '/icon-192.png',
+    shortcut: '/icon-192.png',
+    apple: '/apple-touch-icon.png'
   },
   manifest: '/manifest.json',
   appleWebApp: {
@@ -55,16 +54,14 @@ export const metadata: Metadata = {
     telephone: false
   },
   robots: {
-    index: true,
-    follow: true
+    index: false,
+    follow: false
   }
 }
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#f8f9fa' },
     { media: '(prefers-color-scheme: dark)', color: '#0a0a0b' }
@@ -76,10 +73,11 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const language = getDefaultLanguage()
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
-      <body className={`${fontSans.variable} ${fontMono.variable} font-sans antialiased`}>
-        <Providers>
+    <html lang={language === 'en' ? 'en' : 'zh-CN'} suppressHydrationWarning>
+      <body className="font-sans antialiased">
+        <Providers defaultLanguage={language}>
           <AppShell>{children}</AppShell>
         </Providers>
         <Analytics />

@@ -3,11 +3,7 @@
     "source.fixAll.eslint": "explicit",
     "source.organizeImports": "never"
   },
-  "cSpell.words": [
-    "bumpp",
-    "infile",
-    "lefthook"
-  ],
+  "cSpell.words": ["bumpp", "infile", "lefthook"],
   // 在使用搜索功能时，将这些文件夹/文件排除在外
   "search.exclude": {
     "**/node_modules": true,
@@ -31,7 +27,7 @@
     "dist": true,
     "node_modules": true,
     "CHANGELOG.md": true,
-    "**/pnpm-lock.yaml": true,
+    "**/pnpm-lock.yaml": true
   },
   // 控制相关文件嵌套展示
   "explorer.fileNesting.enabled": true,
@@ -44,5 +40,5 @@
     "package.json": "pnpm-lock.yaml,pnpm-workspace.yaml,.gitattributes,.gitignore,.gitpod.yml,.npmrc,.browserslistrc,.node-version,.git*,.tazerc.json",
     "eslint.config.js": ".eslintignore,.eslintcache,.prettierignore,.prettierrc.*,.lintstagedrc.js",
     "tailwind.config.js": "postcss.*"
-  },
+  }
 }

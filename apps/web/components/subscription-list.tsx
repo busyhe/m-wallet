@@ -1,17 +1,24 @@
 'use client'
 
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useEffect } from 'react'
 import {
   DndContext,
   closestCenter,
   PointerSensor,
+  KeyboardSensor,
   useSensor,
   useSensors,
   DragOverlay,
   type DragEndEvent,
   type DragStartEvent
 } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable'
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+  useSortable,
+  arrayMove,
+  sortableKeyboardCoordinates
+} from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { motion, AnimatePresence } from 'framer-motion'
 import { GripVertical } from 'lucide-react'
@@ -39,7 +46,8 @@ function SortableSubscriptionCard({
   dragMode: boolean
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: subscription.id
+    id: subscription.id,
+    disabled: !dragMode
   })
 
   const style = {
@@ -48,8 +56,20 @@ function SortableSubscriptionCard({
   }
 
   return (
-    <div ref={setNodeRef} style={style} className={`relative ${isDragging ? 'opacity-40' : ''}`} {...attributes}>
+    <div ref={setNodeRef} style={style} className={`relative ${isDragging ? 'opacity-40' : ''}`}>
       <div className="flex items-center gap-1">
+        {dragMode && (
+          <button
+            type="button"
+            aria-label={t('home.reorder')}
+            className="touch-none rounded-lg p-2 text-muted-foreground hover:bg-secondary"
+            onClick={(event) => event.stopPropagation()}
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical className="h-4 w-4" />
+          </button>
+        )}
         <div className="flex-1">
           <SubscriptionCard subscription={subscription} onClick={onClick} index={index} />
         </div>
@@ -62,11 +82,17 @@ export function SubscriptionList({ subscriptions: initialSubs, onSelect }: Subsc
   const [subscriptions, setSubscriptions] = useState(initialSubs)
   const { sortMode } = useSortMode()
   const [activeId, setActiveId] = useState<string | null>(null)
+  const [reorderError, setReorderError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setSubscriptions(initialSubs)
+  }, [initialSubs])
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 8 }
-    })
+    }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
   const sortedSubscriptions = useMemo(() => {
@@ -97,13 +123,19 @@ export function SubscriptionList({ subscriptions: initialSubs, onSelect }: Subsc
 
       const oldIndex = subscriptions.findIndex((s) => s.id === active.id)
       const newIndex = subscriptions.findIndex((s) => s.id === over.id)
+      if (oldIndex < 0 || newIndex < 0 || sortMode !== 'custom') return
       const reordered = arrayMove(subscriptions, oldIndex, newIndex)
       setSubscriptions(reordered)
+      setReorderError(null)
 
       // Persist to Notion
-      await reorderSubscriptions(reordered.map((s) => s.id))
+      const result = await reorderSubscriptions(reordered.map((s) => s.id))
+      if (!result.ok) {
+        setSubscriptions(subscriptions)
+        setReorderError(result.error.message)
+      }
     },
-    [subscriptions]
+    [sortMode, subscriptions]
   )
 
   const activeSub = activeId ? subscriptions.find((s) => s.id === activeId) : null
@@ -111,6 +143,11 @@ export function SubscriptionList({ subscriptions: initialSubs, onSelect }: Subsc
 
   return (
     <div className="space-y-3">
+      {reorderError && (
+        <p role="alert" className="text-sm text-destructive">
+          {reorderError}
+        </p>
+      )}
       {/* Subscription list */}
       <DndContext
         sensors={sensors}

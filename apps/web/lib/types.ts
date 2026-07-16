@@ -56,15 +56,6 @@ export interface PresetService {
   color: string
 }
 
-// Stats data structure
-export interface StatsData {
-  totalMonthly: number
-  totalYearly: number
-  totalAll: number
-  count: number
-  currency: Currency
-}
-
 // Currency symbols
 export const CURRENCY_SYMBOLS: Record<Currency, string> = {
   CNY: '¥',

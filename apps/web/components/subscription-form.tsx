@@ -10,7 +10,8 @@ import { createSubscription, updateSubscription } from '@/lib/actions/subscripti
 import type { Subscription } from '@/lib/types'
 import { ServiceIcon } from './service-icon'
 import { DatePicker } from './date-picker'
-import { useTranslation } from '@/lib/i18n'
+import { useTranslation } from '@/lib/i18n-provider'
+import { translateCategory } from '@/lib/i18n'
 
 interface SubscriptionFormProps {
   editData?: Subscription
@@ -24,6 +25,7 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
   const isEdit = !!editData
   const [step, setStep] = useState<Step>(isEdit ? 'details' : 'service')
   const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
 
@@ -79,15 +81,20 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
   const handleSubmit = async () => {
     if (!form.name || !form.price) return
     setSubmitting(true)
-
-    if (isEdit && editData) {
-      await updateSubscription(editData.id, form)
-    } else {
-      await createSubscription(form)
+    setSubmitError(null)
+    try {
+      const result = isEdit && editData ? await updateSubscription(editData.id, form) : await createSubscription(form)
+      if (!result.ok) {
+        setSubmitError(result.error.message)
+        return
+      }
+      router.replace('/')
+      router.refresh()
+    } catch {
+      setSubmitError(t('common.unexpectedError'))
+    } finally {
+      setSubmitting(false)
     }
-
-    setSubmitting(false)
-    window.location.href = '/'
   }
 
   const updateField = <K extends keyof SubscriptionFormData>(key: K, value: SubscriptionFormData[K]) => {
@@ -135,6 +142,8 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-border/50">
         <div className="flex items-center justify-between px-4 py-3 max-w-lg mx-auto">
           <button
+            type="button"
+            aria-label={t('form.cancel')}
             onClick={() => (step === 'details' && !isEdit ? setStep('service') : router.back())}
             className="p-1.5 rounded-lg hover:bg-secondary transition-colors"
           >
@@ -188,7 +197,7 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
                           : 'text-muted-foreground hover:bg-secondary'
                       }`}
                     >
-                      {cat}
+                      {translateCategory(cat, t)}
                     </button>
                   ))}
                 </div>
@@ -223,7 +232,7 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
                         </div>
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-foreground truncate">{service.name}</p>
-                          <p className="text-[10px] text-muted-foreground">{service.category}</p>
+                          <p className="text-[10px] text-muted-foreground">{translateCategory(service.category, t)}</p>
                         </div>
                       </motion.button>
                     )
@@ -257,7 +266,7 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
                   </div>
                   <div>
                     <p className="text-sm font-medium text-foreground">{form.name}</p>
-                    <p className="text-xs text-muted-foreground">{form.category}</p>
+                    <p className="text-xs text-muted-foreground">{translateCategory(form.category, t)}</p>
                   </div>
                 </div>
               )}
@@ -268,6 +277,7 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
                   <input
                     type="text"
                     value={form.name}
+                    maxLength={100}
                     onChange={(e) => updateField('name', e.target.value)}
                     placeholder={t('form.enterName')}
                     className="w-full px-3 py-2.5 rounded-xl bg-secondary/60 border border-border/50 text-sm outline-none focus:border-primary/50 transition-colors"
@@ -288,6 +298,8 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
                       onChange={(e) => updateField('price', parseFloat(e.target.value) || 0)}
                       placeholder="0.00"
                       step="0.01"
+                      min="0.01"
+                      max="1000000000"
                       className="w-full pl-7 pr-3 py-2.5 rounded-xl bg-secondary/60 border border-border/50 text-sm outline-none focus:border-primary/50 transition-colors tabular-nums"
                     />
                   </div>
@@ -336,6 +348,8 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
                       <input
                         type="number"
                         value={form.customCycleDays || ''}
+                        min="1"
+                        max="36500"
                         onChange={(e) => updateField('customCycleDays', parseInt(e.target.value) || undefined)}
                         className="w-20 px-3 py-2 rounded-lg bg-secondary/60 border border-border/50 text-sm text-center outline-none focus:border-primary/50"
                         placeholder="30"
@@ -354,6 +368,7 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
                 <FormField label={t('form.endDateOptional')}>
                   <DatePicker
                     value={form.endDate || ''}
+                    min={form.startDate}
                     onChange={(val) => updateField('endDate', val || undefined)}
                     placeholder={t('form.noEndDate')}
                   />
@@ -367,6 +382,7 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
                   onChange={(e) => updateField('description', e.target.value)}
                   placeholder={t('form.addMemo')}
                   rows={2}
+                  maxLength={1800}
                   className="w-full px-3 py-2.5 rounded-xl bg-secondary/60 border border-border/50 text-sm outline-none focus:border-primary/50 transition-colors resize-none"
                 />
               </FormField>
@@ -402,6 +418,14 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
               </FormField>
 
               {/* Submit */}
+              {submitError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+                >
+                  {submitError}
+                </p>
+              )}
               <motion.button
                 whileTap={{ scale: 0.97 }}
                 onClick={handleSubmit}
@@ -425,6 +449,9 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
               onClick={() => setShowBundlePicker(false)}
             >
               <motion.div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="bundle-picker-title"
                 initial={{ y: '100%' }}
                 animate={{ y: 0 }}
                 exit={{ y: '100%' }}
@@ -434,8 +461,12 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
               >
                 <div className="p-4 border-b border-border/50 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-foreground">{t('form.selectBundled')}</h3>
+                    <h3 id="bundle-picker-title" className="text-sm font-semibold text-foreground">
+                      {t('form.selectBundled')}
+                    </h3>
                     <button
+                      type="button"
+                      aria-label={t('form.cancel')}
                       onClick={() => setShowBundlePicker(false)}
                       className="p-1 rounded-lg hover:bg-secondary transition-colors"
                     >
@@ -471,7 +502,7 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
                             : 'text-muted-foreground hover:bg-secondary'
                         }`}
                       >
-                        {cat}
+                        {translateCategory(cat, t)}
                       </button>
                     ))}
                   </div>

@@ -39,14 +39,37 @@
    NOTION_TOKEN=your_notion_internal_integration_token
    NOTION_DATABASE_ID=your_notion_database_id
    LOCK_PASSWORD=your_secure_password
+   SESSION_SECRET=generate_a_random_secret_with_at_least_32_characters
    NEXT_PUBLIC_GA_ID=G-XXXXXXXXXX
+   NEXT_PUBLIC_ANALYTICS_ENABLED=false
+   NEXT_PUBLIC_APP_URL=http://localhost:3000
    NEXT_PUBLIC_LANGUAGE=zh
    ```
 
    - `NOTION_TOKEN`: 你的 Notion 集成令牌。
    - `NOTION_DATABASE_ID`: 对应数据库的 ID。
    - `LOCK_PASSWORD`: 设置进入应用的访问密码。
-   - `NEXT_PUBLIC_LANGUAGE`: 默认语言（`zh` 或 `en`）。
+   - `SESSION_SECRET`: 至少 32 字符的随机会话签名密钥。生产环境必填。
+   - `NEXT_PUBLIC_ANALYTICS_ENABLED`: 只有显式设为 `true` 才加载 Google Analytics。
+   - `NEXT_PUBLIC_APP_URL`: 实际部署地址，用于站点元数据。
+   - `NEXT_PUBLIC_LANGUAGE`: 默认语言（`zh` 或 `en`），用户之后可在设置页切换。
+
+   > 生产环境缺少 `LOCK_PASSWORD` 或有效的 `SESSION_SECRET` 时，应用会拒绝提供受保护页面。`AUTH_DISABLED=true` 仅用于本地开发。
+
+4. **准备 Notion 数据库**：
+
+   | 字段                          | Notion 类型                                                        | 必填             |
+   | ----------------------------- | ------------------------------------------------------------------ | ---------------- |
+   | Name                          | Title                                                              | 是               |
+   | Icon                          | URL                                                                | 否               |
+   | Price                         | Number                                                             | 是               |
+   | Currency                      | Select：`CNY` / `USD`                                              | 是               |
+   | Cycle                         | Select：`monthly` / `quarterly` / `yearly` / `one-time` / `custom` | 是               |
+   | CustomCycleDays               | Number                                                             | 自定义周期时必填 |
+   | StartDate / EndDate           | Date                                                               | 开始日期必填     |
+   | Description / BundledServices | Rich text                                                          | 否               |
+   | Category / Color              | Select                                                             | 否               |
+   | Position                      | Number                                                             | 是               |
 
 ## 在 Vercel 上部署
 
@@ -63,10 +86,12 @@
 3. 配置环境变量：
    - 将 `NOTION_TOKEN` 设置为你的 Notion 集成令牌
    - 将 `NOTION_DATABASE_ID` 设置为你的 Notion 页面 ID
-   - 将 `LOCK_PASSWORD` 设置为你的 Notion 页面 ID
+   - 将 `LOCK_PASSWORD` 设置为应用访问密码
+   - 将 `SESSION_SECRET` 设置为至少 32 字符的随机值
+   - 将 `NEXT_PUBLIC_APP_URL` 设置为部署后的 HTTPS 地址
    - 将 `NEXT_PUBLIC_GA_ID` 设置为你的 Google Analytics ID（可选）
 
-4. 部署并享受你的导航网站！
+4. 部署并使用你的订阅管理应用。
 
 你也可以通过推送到连接 Vercel 的 GitHub 仓库来手动部署。
 
@@ -84,6 +109,19 @@ pnpm dev
 pnpm build
 ```
 
+### 质量检查
+
+```bash
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+```
+
+月度/年度“实际支出”只统计到当前日期。不同币种不会直接相加，而是在首页分别显示、在统计页按币种切换。
+
+详细设计与安全边界见 [架构文档](./docs/architecture.md)。
+
 ## 许可证
 
-MIT License
+[MIT License](./LICENSE)

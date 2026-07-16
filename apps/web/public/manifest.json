@@ -8,19 +8,16 @@
   "theme_color": "#6366f1",
   "icons": [
     {
-      "src": "https://assets.busyhe.com/touxiang60_60.png",
-      "sizes": "60x60",
-      "type": "image/png"
-    },
-    {
-      "src": "https://assets.busyhe.com/touxiang60_60.png",
+      "src": "/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "https://assets.busyhe.com/touxiang60_60.png",
+      "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
