@@ -12,6 +12,7 @@ interface BarChartData {
 }
 
 interface BarChartProps {
+  label: string
   data: BarChartData[]
   height?: number
   color?: string
@@ -29,6 +30,7 @@ function formatYValue(value: number): string {
 
 export function BarChart({
   data,
+  label,
   height = 140,
   color = 'var(--primary)',
   defaultActiveIndex,
@@ -60,14 +62,7 @@ export function BarChart({
   }, [])
 
   return (
-    <div className="w-full" role="img" aria-label="Spending chart">
-      <ul className="sr-only">
-        {data.map((item) => (
-          <li key={`accessible-${item.label}`}>
-            {item.fullLabel || item.label}: {formatPrice(item.value, currency)}
-          </li>
-        ))}
-      </ul>
+    <div className="w-full" role="group" aria-label={label}>
       <div className="flex" style={{ height: `${height}px` }}>
         {/* Y-axis labels */}
         <div className="flex flex-col justify-between items-end pr-2 py-0 shrink-0">
@@ -102,7 +97,10 @@ export function BarChart({
                 const isLast = index >= data.length - 3
 
                 return (
-                  <motion.div
+                  <motion.button
+                    type="button"
+                    aria-label={`${item.fullLabel || item.label} ${formatPrice(item.value, currency)}`}
+                    aria-pressed={isActive}
                     key={item.label}
                     data-bar
                     initial={{ opacity: 0, scaleY: 0 }}
@@ -113,7 +111,7 @@ export function BarChart({
                       delay: index * (0.3 / data.length),
                       ease: [0.16, 1, 0.3, 1]
                     }}
-                    className="relative flex-1 min-w-3 group h-full cursor-pointer"
+                    className="relative flex-1 min-w-3 group h-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                     style={{ originY: 1 }}
                     onClick={(e) => {
                       e.stopPropagation()
@@ -121,7 +119,7 @@ export function BarChart({
                     }}
                   >
                     {/* Tooltip */}
-                    <div
+                    <span
                       className={`absolute top-0 px-2 py-1.5 bg-background/80 backdrop-blur-md border border-border/50 rounded-lg transition-all duration-200 pointer-events-none whitespace-nowrap z-20 shadow-xl flex flex-col items-center gap-0.5 ${
                         isActive
                           ? 'opacity-100 scale-100'
@@ -138,11 +136,11 @@ export function BarChart({
                     >
                       <span className="text-[10px] font-medium text-foreground">{item.fullLabel || item.label}</span>
                       <span className="text-xs font-bold text-primary">{formatPrice(item.value, currency)}</span>
-                    </div>
+                    </span>
 
                     {/* Bar */}
-                    <div className="relative w-full h-full flex items-end">
-                      <motion.div
+                    <span className="relative w-full h-full flex items-end">
+                      <motion.span
                         className={`w-full rounded-t-sm transition-all duration-200 ${
                           isActive ? 'brightness-125 shadow-[0_0_12px_rgba(var(--primary-rgb),0.3)]' : ''
                         } group-hover:brightness-125 group-hover:shadow-[0_0_12px_rgba(var(--primary-rgb),0.3)]`}
@@ -154,8 +152,8 @@ export function BarChart({
                           opacity: item.value > 0 ? 1 : 0.2
                         }}
                       />
-                    </div>
-                  </motion.div>
+                    </span>
+                  </motion.button>
                 )
               })}
             </AnimatePresence>

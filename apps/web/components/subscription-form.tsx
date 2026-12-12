@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, ChevronLeft, Check, Plus, X } from 'lucide-react'
+import { localDayKey } from '@/lib/calendar'
 import { useRouter } from 'next/navigation'
 import type { SubscriptionFormData, SubscriptionCycle, Currency, BundledService } from '@/lib/types'
 import { PRESET_SERVICES, getServiceCategories } from '@/lib/services'
@@ -36,7 +37,7 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
     currency: editData?.currency || 'CNY',
     cycle: editData?.cycle || 'monthly',
     customCycleDays: editData?.customCycleDays,
-    startDate: editData?.startDate || new Date().toISOString().slice(0, 10),
+    startDate: editData?.startDate || '',
     endDate: editData?.endDate || '',
     description: editData?.description || '',
     category: editData?.category || '',
@@ -67,6 +68,7 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
     setForm((prev) => ({
       ...prev,
       name: service.name,
+      startDate: prev.startDate || localDayKey(),
       icon: service.icon,
       category: service.category,
       color: service.color
@@ -75,6 +77,7 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
   }
 
   const handleCustomService = () => {
+    setForm((prev) => ({ ...prev, startDate: prev.startDate || localDayKey() }))
     setStep('details')
   }
 
@@ -363,7 +366,11 @@ export function SubscriptionForm({ editData }: SubscriptionFormProps) {
               {/* Dates */}
               <div className="grid grid-cols-2 gap-3">
                 <FormField label={t('form.startDate')}>
-                  <DatePicker value={form.startDate} onChange={(val) => updateField('startDate', val)} />
+                  <DatePicker
+                    placeholder={t('form.startDate')}
+                    value={form.startDate}
+                    onChange={(val) => updateField('startDate', val)}
+                  />
                 </FormField>
                 <FormField label={t('form.endDateOptional')}>
                   <DatePicker

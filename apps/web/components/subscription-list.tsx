@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useCallback, useEffect } from 'react'
+import { useState, useMemo, useCallback, useRef } from 'react'
 import {
   DndContext,
   closestCenter,
@@ -26,11 +26,12 @@ import type { Subscription } from '@/lib/types'
 import { reorderSubscriptions } from '@/lib/actions/subscriptions'
 import { useSortMode } from '@/lib/hooks/use-sort-mode'
 import { SubscriptionCard } from './subscription-card'
-import { t } from '@/lib/i18n'
+import { useTranslation } from '@/lib/i18n-provider'
 
 interface SubscriptionListProps {
   subscriptions: Subscription[]
   onSelect: (sub: Subscription) => void
+  onReload: () => Promise<void>
 }
 
 // Sortable wrapper for subscription card
@@ -38,16 +39,19 @@ function SortableSubscriptionCard({
   subscription,
   onClick,
   index,
-  dragMode
+  dragMode,
+  saving
 }: {
   subscription: Subscription
   onClick: () => void
   index: number
   dragMode: boolean
+  saving: boolean
 }) {
+  const { t } = useTranslation()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: subscription.id,
-    disabled: !dragMode
+    disabled: !dragMode || saving
   })
 
   const style = {
@@ -61,8 +65,9 @@ function SortableSubscriptionCard({
         {dragMode && (
           <button
             type="button"
-            aria-label={t('home.reorder')}
-            className="touch-none rounded-lg p-2 text-muted-foreground hover:bg-secondary"
+            aria-label={`${t('home.reorder')} · ${subscription.name}`}
+            disabled={saving}
+            className="touch-none disabled:cursor-wait disabled:opacity-40 rounded-lg p-2 text-muted-foreground hover:bg-secondary"
             onClick={(event) => event.stopPropagation()}
             {...attributes}
             {...listeners}
@@ -70,7 +75,7 @@ function SortableSubscriptionCard({
             <GripVertical className="h-4 w-4" />
           </button>
         )}
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <SubscriptionCard subscription={subscription} onClick={onClick} index={index} />
         </div>
       </div>
@@ -78,15 +83,15 @@ function SortableSubscriptionCard({
   )
 }
 
-export function SubscriptionList({ subscriptions: initialSubs, onSelect }: SubscriptionListProps) {
-  const [subscriptions, setSubscriptions] = useState(initialSubs)
+export function SubscriptionList({ subscriptions: initialSubs, onSelect, onReload }: SubscriptionListProps) {
+  const { t } = useTranslation()
+  const savingRef = useRef(false)
+  const [saving, setSaving] = useState(false)
+  const [localOrder, setLocalOrder] = useState<{ source: Subscription[]; items: Subscription[] } | null>(null)
+  const subscriptions = localOrder?.source === initialSubs ? localOrder.items : initialSubs
   const { sortMode } = useSortMode()
   const [activeId, setActiveId] = useState<string | null>(null)
   const [reorderError, setReorderError] = useState<string | null>(null)
-
-  useEffect(() => {
-    setSubscriptions(initialSubs)
-  }, [initialSubs])
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -119,23 +124,38 @@ export function SubscriptionList({ subscriptions: initialSubs, onSelect }: Subsc
     async (event: DragEndEvent) => {
       setActiveId(null)
       const { active, over } = event
-      if (!over || active.id === over.id) return
+      if (savingRef.current || !over || active.id === over.id) return
 
       const oldIndex = subscriptions.findIndex((s) => s.id === active.id)
       const newIndex = subscriptions.findIndex((s) => s.id === over.id)
       if (oldIndex < 0 || newIndex < 0 || sortMode !== 'custom') return
-      const reordered = arrayMove(subscriptions, oldIndex, newIndex)
-      setSubscriptions(reordered)
+      savingRef.current = true
+      setSaving(true)
+      setLocalOrder({ source: initialSubs, items: arrayMove(subscriptions, oldIndex, newIndex) })
       setReorderError(null)
-
-      // Persist to Notion
-      const result = await reorderSubscriptions(reordered.map((s) => s.id))
-      if (!result.ok) {
-        setSubscriptions(subscriptions)
-        setReorderError(result.error.message)
+      try {
+        const result = await reorderSubscriptions(
+          subscriptions.map((s) => s.id),
+          oldIndex,
+          newIndex
+        )
+        if (!result.ok) throw new Error(result.error.code)
+      } catch {
+        // Restore the previous confirmed order immediately, then reconcile a
+        // changed list or partial rollback with the server before another drag.
+        setLocalOrder({ source: initialSubs, items: subscriptions })
+        setReorderError(t('home.reorderFailed'))
+        try {
+          await onReload()
+        } catch {
+          setReorderError(t('home.reloadFailed'))
+        }
+      } finally {
+        savingRef.current = false
+        setSaving(false)
       }
     },
-    [sortMode, subscriptions]
+    [initialSubs, onReload, sortMode, subscriptions, t]
   )
 
   const activeSub = activeId ? subscriptions.find((s) => s.id === activeId) : null
@@ -143,6 +163,11 @@ export function SubscriptionList({ subscriptions: initialSubs, onSelect }: Subsc
 
   return (
     <div className="space-y-3">
+      {saving && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t('home.savingOrder')}
+        </p>
+      )}
       {reorderError && (
         <p role="alert" className="text-sm text-destructive">
           {reorderError}
@@ -153,6 +178,7 @@ export function SubscriptionList({ subscriptions: initialSubs, onSelect }: Subsc
         sensors={sensors}
         collisionDetection={closestCenter}
         onDragStart={handleDragStart}
+        onDragCancel={() => setActiveId(null)}
         onDragEnd={handleDragEnd}
       >
         <SortableContext items={sortedSubscriptions.map((s) => s.id)} strategy={verticalListSortingStrategy}>
@@ -165,6 +191,7 @@ export function SubscriptionList({ subscriptions: initialSubs, onSelect }: Subsc
                   onClick={() => onSelect(sub)}
                   index={i}
                   dragMode={isDragMode}
+                  saving={saving}
                 />
               ))}
             </AnimatePresence>

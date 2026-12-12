@@ -6,7 +6,7 @@ import { X, Edit3, Trash2, Calendar, Clock, Tag } from 'lucide-react'
 import type { Subscription } from '@/lib/types'
 import { formatPrice, formatNextBilling, getMonthlyEquivalent } from '@/lib/subscription-utils'
 import { deleteSubscription } from '@/lib/actions/subscriptions'
-import { format } from 'date-fns'
+import { useToday } from '@/lib/today'
 import { ServiceIcon } from './service-icon'
 import { useTranslation } from '@/lib/i18n-provider'
 import { translateCategory } from '@/lib/i18n'
@@ -21,6 +21,7 @@ interface SubscriptionDetailProps {
 
 export function SubscriptionDetail({ subscription: sub, open, onClose, onEdit, onDeleted }: SubscriptionDetailProps) {
   const { t, lang } = useTranslation()
+  const today = useToday()
   const [deleting, setDeleting] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -135,19 +136,15 @@ export function SubscriptionDetail({ subscription: sub, open, onClose, onEdit, o
                 <DetailRow
                   icon={<Calendar className="w-4 h-4" />}
                   label={t('form.startDate')}
-                  value={sub.startDate ? format(new Date(sub.startDate), 'yyyy-MM-dd') : '-'}
+                  value={sub.startDate || '-'}
                 />
                 {sub.endDate && (
-                  <DetailRow
-                    icon={<Calendar className="w-4 h-4" />}
-                    label={t('form.endDate')}
-                    value={format(new Date(sub.endDate), 'yyyy-MM-dd')}
-                  />
+                  <DetailRow icon={<Calendar className="w-4 h-4" />} label={t('form.endDate')} value={sub.endDate} />
                 )}
                 <DetailRow
                   icon={<Clock className="w-4 h-4" />}
                   label={t('form.nextBilling')}
-                  value={formatNextBilling(sub, t)}
+                  value={formatNextBilling(sub, t, today)}
                 />
                 <DetailRow
                   icon={<Tag className="w-4 h-4" />}

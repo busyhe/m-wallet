@@ -3,28 +3,15 @@
 import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { Currency, Subscription } from '@/lib/types'
-import { getCostInPeriod, formatPrice, getCycleLabel, getCurrencySymbol, isActiveAt } from '@/lib/subscription-utils'
+import { formatPrice, getCycleLabel, getCurrencySymbol } from '@/lib/subscription-utils'
 import { StatsCard } from './stats-card'
 import { BarChart } from './bar-chart'
 import { ServiceIcon } from './service-icon'
-import {
-  startOfMonth as startOfMonthFn,
-  endOfMonth as endOfMonthFn,
-  eachDayOfInterval,
-  format,
-  startOfYear as startOfYearFn,
-  eachMonthOfInterval,
-  eachYearOfInterval,
-  startOfDay,
-  endOfDay,
-  parseISO,
-  differenceInCalendarMonths
-} from 'date-fns'
+import { format } from 'date-fns'
+import { calculatePeriodStats, type StatsPeriod } from '@/lib/period-stats'
+import { useToday } from '@/lib/today'
 import { zhCN, enUS } from 'date-fns/locale'
 import { useTranslation } from '@/lib/i18n-provider'
-import { translateCategory } from '@/lib/i18n'
-
-type StatsPeriod = 'monthly' | 'yearly' | 'all'
 
 interface StatsViewProps {
   subscriptions: Subscription[]
@@ -34,7 +21,7 @@ export function StatsView({ subscriptions }: StatsViewProps) {
   const [period, setPeriod] = useState<StatsPeriod>('monthly')
   const [selectedCurrency, setSelectedCurrency] = useState<Currency>('CNY')
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null)
-  const now = useMemo(() => new Date(), [])
+  const now = useToday()
   const { t, lang } = useTranslation()
   const dateLocale = lang === 'en' ? enUS : zhCN
   const availableCurrencies = useMemo(() => {
@@ -42,128 +29,24 @@ export function StatsView({ subscriptions }: StatsViewProps) {
     return currencies.length > 0 ? currencies : (['CNY'] as Currency[])
   }, [subscriptions])
   const activeCurrency = availableCurrencies.includes(selectedCurrency) ? selectedCurrency : availableCurrencies[0]!
-  const currencySubscriptions = useMemo(
-    () => subscriptions.filter((subscription) => subscription.currency === activeCurrency),
-    [activeCurrency, subscriptions]
+  const stats = useMemo(
+    () => calculatePeriodStats(subscriptions, activeCurrency, period, now, t),
+    [subscriptions, activeCurrency, period, now, t]
   )
-
-  const stats = useMemo(() => {
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
-    const startOfYear = new Date(now.getFullYear(), 0, 1)
-    const beginningOfTime = currencySubscriptions.reduce((earliest, subscription) => {
-      const start = parseISO(subscription.startDate)
-      return start < earliest ? start : earliest
-    }, now)
-
-    const totalMonthly = currencySubscriptions.reduce((sum, s) => sum + getCostInPeriod(s, startOfMonth, now), 0)
-    const totalYearly = currencySubscriptions.reduce((sum, s) => sum + getCostInPeriod(s, startOfYear, now), 0)
-    const totalAll = currencySubscriptions.reduce((sum, s) => sum + getCostInPeriod(s, beginningOfTime, now), 0)
-
-    // Group by category based on selected period
-    const [periodStart, periodEnd] =
-      period === 'monthly' ? [startOfMonth, now] : period === 'yearly' ? [startOfYear, now] : [beginningOfTime, now]
-
-    // Track subscriptions per category with their amounts
-    const byCategorySubs = new Map<string, { amount: number; subs: { sub: Subscription; amount: number }[] }>()
-    currencySubscriptions.forEach((s) => {
-      const cat = s.category ? translateCategory(s.category, t) : t('category.other')
-      const amount = getCostInPeriod(s, periodStart, periodEnd)
-      if (amount > 0) {
-        const entry = byCategorySubs.get(cat) || { amount: 0, subs: [] }
-        entry.amount += amount
-        entry.subs.push({ sub: s, amount })
-        byCategorySubs.set(cat, entry)
-      }
-    })
-
-    const categories = Array.from(byCategorySubs.entries())
-      .sort((a, b) => b[1].amount - a[1].amount)
-      .map(([name, data]) => ({
-        name,
-        amount: data.amount,
-        subs: data.subs.sort((a, b) => b.amount - a.amount)
-      }))
-
-    const activeCount = subscriptions.filter((subscription) => isActiveAt(subscription, now)).length
-
-    // Calculate chart data based on period
-    let chartData: { label: string; value: number; fullLabel?: string }[] = []
-
-    if (period === 'monthly') {
-      const days = eachDayOfInterval({ start: startOfMonthFn(now), end: startOfDay(now) })
-      chartData = days.map((day) => {
-        // Actual transaction amount on this day
-        const actualAmount = currencySubscriptions.reduce(
-          (sum, s) => sum + getCostInPeriod(s, startOfDay(day), endOfDay(day)),
-          0
-        )
-
-        return {
-          label: format(day, 'd'),
-          fullLabel: format(day, lang === 'en' ? 'MMM d, yyyy' : 'yyyy年MM月dd日', { locale: dateLocale }),
-          value: actualAmount
-        }
-      })
-    } else if (period === 'yearly') {
-      const months = eachMonthOfInterval({ start: startOfYearFn(now), end: now })
-      chartData = months.map((month) => {
-        const monthStart = month
-        const monthEnd = endOfMonthFn(month)
-        const cappedMonthEnd = month.getMonth() === now.getMonth() ? now : monthEnd
-        const amount = currencySubscriptions.reduce((sum, s) => sum + getCostInPeriod(s, monthStart, cappedMonthEnd), 0)
-        return {
-          label: format(month, lang === 'en' ? 'MMM' : 'M月', { locale: dateLocale }),
-          fullLabel: format(month, lang === 'en' ? 'MMM yyyy' : 'yyyy年MM月', { locale: dateLocale }),
-          value: amount
-        }
-      })
-    } else {
-      // 'all' - show last 5 years or from first sub
-      const firstSubDate = currencySubscriptions.reduce((min, s) => {
-        const start = parseISO(s.startDate)
-        return start < min ? start : min
-      }, now)
-      const startYear = Math.min(now.getFullYear() - 4, firstSubDate.getFullYear())
-      const years = eachYearOfInterval({ start: new Date(startYear, 0, 1), end: now })
-      chartData = years.map((year) => {
-        const yearStart = startOfYearFn(year)
-        // For the current year, cap at today instead of end of year
-        const yearEnd =
-          year.getFullYear() === now.getFullYear() ? now : new Date(year.getFullYear(), 11, 31, 23, 59, 59)
-        const amount = currencySubscriptions.reduce((sum, s) => sum + getCostInPeriod(s, yearStart, yearEnd), 0)
-        return {
-          label: format(year, 'yyyy'),
-          fullLabel: format(year, lang === 'en' ? 'yyyy' : 'yyyy年'),
-          value: amount
-        }
-      })
-    }
-
-    // Calculate default active index for current date
-    let defaultActiveIndex: number | undefined
-    if (period === 'monthly') {
-      defaultActiveIndex = now.getDate() - 1
-    } else if (period === 'yearly') {
-      defaultActiveIndex = now.getMonth()
-    } else {
-      defaultActiveIndex = chartData.length - 1
-    }
-
-    return {
-      totalMonthly,
-      totalYearly: totalYearly,
-      totalAll: totalAll,
-      count: activeCount,
-      categories,
-      chartData,
-      defaultActiveIndex,
-      elapsedMonthsAll: Math.max(differenceInCalendarMonths(now, beginningOfTime) + 1, 1)
-    }
-  }, [subscriptions, currencySubscriptions, period, now, t, dateLocale, lang])
-
-  const totalAmount =
-    period === 'monthly' ? stats.totalMonthly : period === 'yearly' ? stats.totalYearly : stats.totalAll
-  const maxCategoryAmount = stats.categories[0]?.amount ?? 0
+  const chartData = useMemo(() => {
+    const patterns = {
+      monthly: ['d', lang === 'en' ? 'MMM d, yyyy' : 'yyyy年MM月dd日'],
+      yearly: [lang === 'en' ? 'MMM' : 'M月', lang === 'en' ? 'MMM yyyy' : 'yyyy年MM月'],
+      all: ['yyyy', lang === 'en' ? 'yyyy' : 'yyyy年']
+    } as const
+    const [short, full] = patterns[period]
+    return stats.buckets.map(({ date, value }) => ({
+      value,
+      label: format(date, short, { locale: dateLocale }),
+      fullLabel: format(date, full, { locale: dateLocale })
+    }))
+  }, [stats.buckets, period, lang, dateLocale])
+  const totalAmount = stats.total
 
   const periods: { key: StatsPeriod; label: string }[] = [
     { key: 'monthly', label: t('stats.monthly') },
@@ -174,11 +57,15 @@ export function StatsView({ subscriptions }: StatsViewProps) {
   return (
     <div className="space-y-6">
       {availableCurrencies.length > 1 && (
-        <div className="flex gap-2" aria-label={t('settings.currency')}>
+        <div className="flex gap-2" role="group" aria-label={t('settings.currency')}>
           {availableCurrencies.map((currency) => (
             <button
               key={currency}
-              onClick={() => setSelectedCurrency(currency)}
+              aria-pressed={activeCurrency === currency}
+              onClick={() => {
+                setSelectedCurrency(currency)
+                setExpandedCategory(null)
+              }}
               className={`rounded-lg px-3 py-1.5 text-xs font-medium ${activeCurrency === currency ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}
             >
               {currency}
@@ -191,6 +78,7 @@ export function StatsView({ subscriptions }: StatsViewProps) {
         {periods.map((p) => (
           <button
             key={p.key}
+            aria-pressed={period === p.key}
             onClick={() => {
               setPeriod(p.key)
               setExpandedCategory(null)
@@ -212,7 +100,7 @@ export function StatsView({ subscriptions }: StatsViewProps) {
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 [&>*:first-child]:col-span-2">
         <StatsCard
           label={
             period === 'monthly'
@@ -234,13 +122,7 @@ export function StatsView({ subscriptions }: StatsViewProps) {
           delay={0.04}
         />
         <StatsCard
-          label={
-            period === 'monthly'
-              ? t('stats.dailyAverage')
-              : period === 'yearly'
-                ? t('stats.monthlyAverage')
-                : t('stats.monthlyEstimate')
-          }
+          label={period === 'monthly' ? t('stats.dailyAverage') : t('stats.monthlyAverage')}
           amount={
             period === 'monthly'
               ? totalAmount / Math.max(now.getDate(), 1)
@@ -267,12 +149,17 @@ export function StatsView({ subscriptions }: StatsViewProps) {
                 key={cat.name}
                 initial={{ opacity: 0, x: -12 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.3, delay: i * 0.05 }}
+                transition={{ duration: 0.3, delay: Math.min(i, 8) * 0.05 }}
               >
                 {/* Clickable category header */}
-                <button className="w-full text-left" onClick={() => setExpandedCategory(isExpanded ? null : cat.name)}>
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  className="w-full text-left"
+                  onClick={() => setExpandedCategory(isExpanded ? null : cat.name)}
+                >
                   <div className="flex items-center justify-between text-sm mb-1.5">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex min-w-0 items-center gap-1.5">
                       <motion.svg
                         animate={{ rotate: isExpanded ? 90 : 0 }}
                         transition={{ duration: 0.2 }}
@@ -288,7 +175,7 @@ export function StatsView({ subscriptions }: StatsViewProps) {
                       >
                         <path d="M9 18l6-6-6-6" />
                       </motion.svg>
-                      <span className="text-foreground">{cat.name}</span>
+                      <span className="truncate text-foreground">{cat.name}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-foreground tabular-nums">
@@ -302,8 +189,8 @@ export function StatsView({ subscriptions }: StatsViewProps) {
                   <div className="h-1.5 rounded-full bg-secondary overflow-hidden">
                     <motion.div
                       initial={{ width: 0 }}
-                      animate={{ width: `${maxCategoryAmount > 0 ? (cat.amount / maxCategoryAmount) * 100 : 0}%` }}
-                      transition={{ duration: 0.6, delay: 0.2 + i * 0.05, ease: 'easeOut' }}
+                      animate={{ width: `${percentage}%` }}
+                      transition={{ duration: 0.6, delay: 0.2 + Math.min(i, 8) * 0.05, ease: 'easeOut' }}
                       className="h-full rounded-full bg-primary"
                     />
                   </div>
@@ -357,10 +244,11 @@ export function StatsView({ subscriptions }: StatsViewProps) {
         <h3 className="text-sm font-medium text-foreground mb-3">{t('stats.spendingTrend')}</h3>
         <div className="p-4 rounded-xl bg-card border border-border/50">
           <BarChart
-            key={`${period}-${activeCurrency}`}
-            data={stats.chartData}
+            key={`${period}-${activeCurrency}-${now.getTime()}`}
+            data={chartData}
+            label={t('stats.spendingTrend')}
             currency={activeCurrency}
-            defaultActiveIndex={stats.defaultActiveIndex}
+            defaultActiveIndex={chartData.length - 1}
           />
         </div>
       </div>
