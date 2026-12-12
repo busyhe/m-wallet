@@ -1,5 +1,6 @@
 'use client'
 
+import { useToday } from '@/lib/today'
 import { motion } from 'framer-motion'
 import type { Subscription } from '@/lib/types'
 import { formatPrice, formatNextBilling, getCycleLabel, isExpired } from '@/lib/subscription-utils'
@@ -15,8 +16,9 @@ interface SubscriptionCardProps {
 export function SubscriptionCard({ subscription, onClick, index = 0 }: SubscriptionCardProps) {
   const { t } = useTranslation()
   const { name, icon, price, currency, cycle, color } = subscription
-  const nextBilling = formatNextBilling(subscription, t)
-  const expired = isExpired(subscription)
+  const today = useToday()
+  const nextBilling = formatNextBilling(subscription, t, today)
+  const expired = isExpired(subscription, today)
 
   return (
     <motion.button
@@ -27,7 +29,7 @@ export function SubscriptionCard({ subscription, onClick, index = 0 }: Subscript
         type: 'spring',
         stiffness: 400,
         damping: 30,
-        delay: index * 0.04
+        delay: Math.min(index, 8) * 0.04
       }}
       whileHover={{ y: -2, transition: { duration: 0.2 } }}
       whileTap={{ scale: 0.97 }}

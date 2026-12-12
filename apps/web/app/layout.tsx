@@ -3,6 +3,8 @@ import '@workspace/ui/globals.css'
 import { Providers } from '@/components/providers'
 import { Analytics } from '@/components/analytics'
 import { siteConfig } from '@/config/site'
+import { localDayKey } from '@/lib/calendar'
+import { TodayProvider } from '@/lib/today'
 import { AppShell } from '@/components/app-shell'
 import { getDefaultLanguage, t } from '@/lib/i18n'
 
@@ -78,7 +80,9 @@ export default function RootLayout({
     <html lang={language === 'en' ? 'en' : 'zh-CN'} suppressHydrationWarning>
       <body className="font-sans antialiased">
         <Providers defaultLanguage={language}>
-          <AppShell>{children}</AppShell>
+          <TodayProvider initialDay={localDayKey()}>
+            <AppShell>{children}</AppShell>
+          </TodayProvider>
         </Providers>
         <Analytics />
       </body>

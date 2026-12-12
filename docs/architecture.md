@@ -17,17 +17,20 @@ Notion credentials never enter the client bundle. IDs supplied by clients are ac
 
 ## Data consistency
 
-- Queries follow Notion cursors until all pages are loaded.
+- List reads follow Notion cursors. Missing or stalled cursors fail the read so an incomplete list cannot become the basis for a reorder.
+- Creation asks for the largest non-empty `Position` with a single descending, one-row query and appends with room for future moves. A time-based value and random suffix reduce collisions. Equal values are ordered by page ID.
 - Invalid Notion records are skipped and logged without exposing secrets or blocking valid records.
-- Reordering validates the complete ID set, limits request rate, retries HTTP 429 responses, and attempts rollback after a partial failure.
+- The client disables dragging while a save is pending. The action checks the complete pre-drag order against a fresh read and derives positions on the server. A move into an available gap writes one page. Dense ranges may require more writes, including the whole list in the worst case.
+- Writes are spaced by 350 ms. HTTP 429 responses are retried up to three times with exponential backoff. After a failure, the server attempts to restore confirmed writes in reverse order and invalidates the list cache. The client reloads the list. A concurrent edit after the read or a failed restore can still affect the final order.
 - Cached subscription reads expire after 60 seconds and are invalidated immediately after application mutations.
-- Concurrent creation uses a high-resolution unique position rather than a read-then-increment value.
 
 Notion does not provide multi-page transactions. If the product grows into multi-user wallets, audit history, shared editing, or strong transactional requirements, move the primary model to PostgreSQL and retain Notion as an import/export adapter.
 
 ## Financial rules
 
-- Monetary totals are grouped by currency; CNY and USD are never added directly.
+- Dates use the browser’s local calendar. The app refreshes the current day at local midnight and on focus, visibility changes or page restoration. The server supplies the initial day for hydration.
+- The home page counts all active subscriptions and shows money separately for each currency. Stats scope both counts and amounts to the selected currency.
+- The billing schedule counts charges through each interval boundary. Differences between those counts feed totals, categories and chart bars without expanding the full history.
 - “Actual” spending includes billing dates up to today only.
 - Remaining yearly spending begins tomorrow, avoiding double counting today's charge.
 - Monthly recurrence is calculated from the original anchor date, preserving month-end behavior.

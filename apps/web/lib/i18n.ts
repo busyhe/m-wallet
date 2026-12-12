@@ -15,7 +15,6 @@ export const translations = {
     'stats.activeCount': 'Active Subs',
     'stats.dailyAverage': 'Daily Avg',
     'stats.monthlyAverage': 'Monthly Avg',
-    'stats.monthlyEstimate': 'Monthly Est',
     'stats.categories': 'Categories',
     'stats.noData': 'No data',
     'stats.spendingTrend': 'Spending Trend',
@@ -36,6 +35,9 @@ export const translations = {
     'home.subscriptionList': 'Subscriptions',
     'home.items': 'items',
     'home.reorder': 'Reorder subscription',
+    'home.savingOrder': 'Saving order…',
+    'home.reorderFailed': 'The order could not be saved. Please try again.',
+    'home.reloadFailed': 'Could not reload the order. Refresh before trying again.',
 
     // Form / Detail
     'form.add': 'Add Subscription',
@@ -87,10 +89,10 @@ export const translations = {
     // Common
     'common.today': 'Today',
     'common.tomorrow': 'Tomorrow',
-    'common.daysAfter': 'days after',
+    'common.daysAfter': 'In {days} days',
     'common.expired': 'Expired',
     'common.oneTime': 'One-time',
-    'common.expiresAt': 'Expires',
+    'common.noFurtherCharges': 'No more charges',
     'common.retry': 'Retry',
     'common.unexpectedError': 'Something went wrong. Please try again.',
 
@@ -181,7 +183,6 @@ export const translations = {
     'stats.activeCount': '活跃订阅',
     'stats.dailyAverage': '日均花费',
     'stats.monthlyAverage': '月均花费',
-    'stats.monthlyEstimate': '月度预估',
     'stats.categories': '分类统计',
     'stats.noData': '暂无数据',
     'stats.spendingTrend': '支出趋势',
@@ -202,6 +203,9 @@ export const translations = {
     'home.subscriptionList': '订阅列表',
     'home.items': '项',
     'home.reorder': '调整订阅顺序',
+    'home.savingOrder': '正在保存顺序…',
+    'home.reorderFailed': '顺序未能保存，请重试。',
+    'home.reloadFailed': '重新加载顺序失败，请刷新后重试。',
 
     // Form / Detail
     'form.add': '添加订阅',
@@ -253,10 +257,10 @@ export const translations = {
     // Common
     'common.today': '今天',
     'common.tomorrow': '明天',
-    'common.daysAfter': '天后',
+    'common.daysAfter': '{days} 天后',
     'common.expired': '已到期',
     'common.oneTime': '一次性',
-    'common.expiresAt': '到期',
+    'common.noFurtherCharges': '无后续扣费',
     'common.retry': '重试',
     'common.unexpectedError': '发生错误，请重试。',
 

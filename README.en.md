@@ -2,13 +2,13 @@
 
 English | [简体中文](./README.md)
 
-A lightweight subscription management and personal wallet application built with Next.js 16. Real-time synchronization with your Notion database keeps your finances organized and visible.
+A lightweight subscription management and personal wallet application built with Next.js 16. Manage subscriptions in Notion and review actual and upcoming charges by currency.
 
 ![M-Wallet Screenshot](./example.png)
 
 ## Features
 
-- **Real-time Notion Sync**: Read subscription data directly from your Notion database.
+- **Notion sync**. Saving in the app invalidates the list cache. Changes made directly in Notion may take about 60 seconds to appear.
 - **Subscription Tracking**: Track service fees with monthly/yearly statistics.
 - **Financial Overview**: Automatically calculate monthly spending, yearly balance, and daily average cost.
 - **Privacy Lock**: Support for a lock password to protect your sensitive information.
@@ -17,7 +17,7 @@ A lightweight subscription management and personal wallet application built with
 
 ## Installation
 
-As this project uses a Monorepo structure managed by Turborepo, please follow these steps:
+Use Node.js 22.x (22.18 or later) and pnpm 10.27.0 to match the CI test environment.
 
 1. **Clone the repository**:
 
@@ -118,7 +118,11 @@ pnpm typecheck
 pnpm test
 ```
 
-Monthly and yearly “actual” spending stop at the current date. Different currencies are never added directly; the home page displays them separately and the stats page provides a currency selector.
+Billing uses the browser’s local calendar. Actual spending includes today. Upcoming charges start tomorrow. The end date is inclusive and appears separately from the next payment. One-time purchases count toward spending and are excluded from active subscriptions.
+
+Home counts all active subscriptions and shows amounts by currency. Stats filters counts, amounts, categories and charts by the selected currency.
+
+In custom sort mode, drag a subscription to save its new position. Dragging pauses while a save is pending. If saving fails, the app attempts to restore the previous order and reloads the list. Check the refreshed order after concurrent edits. Existing Notion fields need no migration.
 
 See the [architecture document](./docs/architecture.md) for data boundaries and security details.
 

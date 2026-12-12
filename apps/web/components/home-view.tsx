@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useToday } from '@/lib/today'
+import { useCallback, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Plus, Wallet } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -33,7 +34,8 @@ export function HomeView({ initialResult }: { initialResult: ActionResult<Subscr
     setLoading(false)
   }, [])
 
-  const stats = calculateStats(subscriptions)
+  const today = useToday()
+  const stats = useMemo(() => calculateStats(subscriptions, today), [subscriptions, today])
   const displayedCurrencies: Currency[] = stats.currencies.length > 0 ? stats.currencies : ['CNY']
 
   return (
@@ -102,7 +104,7 @@ export function HomeView({ initialResult }: { initialResult: ActionResult<Subscr
               {displayedCurrencies.map((currency) => (
                 <AnimatedNumber
                   key={currency}
-                  value={stats.byCurrency[currency].monthlyActual / Math.max(new Date().getDate(), 1)}
+                  value={stats.byCurrency[currency].monthlyActual / today.getDate()}
                   format={(amount) => formatPrice(amount, currency)}
                   className="block text-sm font-medium tabular-nums text-foreground"
                 />
@@ -136,7 +138,7 @@ export function HomeView({ initialResult }: { initialResult: ActionResult<Subscr
           ))}
         </div>
       ) : (
-        <SubscriptionList subscriptions={subscriptions} onSelect={setSelectedSub} />
+        <SubscriptionList subscriptions={subscriptions} onSelect={setSelectedSub} onReload={() => loadData(false)} />
       )}
 
       {selectedSub && (
